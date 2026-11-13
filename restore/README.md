@@ -87,6 +87,28 @@ To track another setting, add its path (relative to `~/.config`) to the `TRACKED
 - **Logins**: sign in again to Claude, Cursor, GitHub (`gh auth login`) and similar. No tokens are stored here.
 - **OBS Studio settings**: left out on purpose, its config holds a websocket password.
 
+## Troubleshooting: an app keeps logging you out
+
+**Symptom:** Claude Desktop (or another Electron or Chromium app) forgets your sign-in every time you restart it.
+Its log says `safeStorage ... isEncryptionAvailable=false ... backend=basic_text`.
+
+**Cause:** these apps pick a keyring from the desktop's name. Under Umbriel `XDG_CURRENT_DESKTOP` is `umbriel`, which they
+do not recognise, so they skip gnome-keyring and cannot save secrets. The keyring itself is fine.
+
+**Fix:** tell the app to use the keyring with `--password-store=gnome-libsecret`. This repo already saves it for the apps
+that need it, and `restore.sh` puts the files back:
+
+| App | File in `~/.config` |
+|---|---|
+| Claude Desktop | `claude-desktop-flags.conf` |
+| Chrome | `chrome-flags.conf` |
+| VS Code / Code-OSS | `code-flags.conf` |
+
+If another app does the same thing, add the flag to that app's own flags file. Obsidian reads
+`~/.config/obsidian/user-flags.conf` and Discord reads `~/.config/discord-flags.conf`. Then add the file name to the
+`TRACKED` list in `restore.sh`, run `./restore/restore.sh --save-configs`, and commit.
+The flag only applies when the app starts, so quit it completely and sign in once after the first fix.
+
 ## Safety
 
 - Every system file it edits is copied to `<file>.bak-<date>` first. Replaced app settings keep `<file>.bak-<date>` too.
