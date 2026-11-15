@@ -30,6 +30,7 @@ efibootmgr
 dosfstools
 exfatprogs
 reflector
+earlyoom
 pacman-contrib
 zram-generator
 sof-firmware

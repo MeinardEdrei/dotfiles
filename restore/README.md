@@ -109,6 +109,36 @@ If another app does the same thing, add the flag to that app's own flags file. O
 `TRACKED` list in `restore.sh`, run `./restore/restore.sh --save-configs`, and commit.
 The flag only applies when the app starts, so quit it completely and sign in once after the first fix.
 
+## Memory tuning
+
+`restore/memory-tuning.sh` (run by `restore.sh`, or on its own: `./restore/memory-tuning.sh`, add `--dry-run` to preview):
+
+- **earlyoom (out-of-memory guard).** A small service that watches free memory and swap. When both run very low it ends the
+  single biggest hog *before* the desktop freezes, instead of waiting for the kernel's last-resort killer. It is told never to
+  pick `umbriel`, `noctalia`, `pipewire`, `wireplumber` and a few core services, and to prefer `ffmpeg`, `obs` and browser
+  tab processes. Settings: `/etc/default/earlyoom`.
+- **/tmp capped at 4 GB.** `/tmp` is a RAM disk (half your RAM by default). The cap stops one big file from eating memory the
+  apps need. One line in `/etc/fstab`; the script checks the file and restores the backup if the check fails.
+- **No zram, on purpose.** The kernel already has **zswap** on (compressed swap in RAM in front of the disk swap, zstd, pool up
+  to 20% of RAM). Running zram next to a disk swap partition is discouraged because cold pages stay in fast RAM while the working
+  set spills to disk. Check zswap with `grep -r . /sys/module/zswap/parameters`.
+
+Undo: delete `/etc/default/earlyoom` and disable the service (`sudo systemctl disable --now earlyoom`), and remove the `/tmp` line
+from `/etc/fstab` (a backup `/etc/fstab.bak-<date>` is kept).
+
+### `heavy`: run a big job without freezing the desktop
+
+A fish function (`fish/functions/heavy.fish`) that runs any command inside a limited box: at most about 6 of 12 cores, lowest
+CPU priority, idle disk priority, memory 6 GB soft / 8 GB hard.
+
+```fish
+heavy ffmpeg -i in.mp4 -c:v dnxhd -profile:v dnxhr_lb out.mov
+HEAVY_CPU=400 HEAVY_MEM=4G heavy some-command       # tighter limits for this run
+```
+
+Use it for conversions and encodes. A long `ffmpeg` job once used about 970% CPU, starved the compositor and Noctalia, and
+Noctalia disappeared.
+
 ## Safety
 
 - Every system file it edits is copied to `<file>.bak-<date>` first. Replaced app settings keep `<file>.bak-<date>` too.

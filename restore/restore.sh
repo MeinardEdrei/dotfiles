@@ -23,7 +23,7 @@ CONFIG="$HOME/.config"
 DRY=0; ASK=0; MODE=restore
 FAILED=()
 
-DESKTOP=umbriel; PKG_GROUPS="apps dev extras btrfs"; DO_SERVICES=1; DO_LOGIN=1; ARGC=$#
+DESKTOP=umbriel; PKG_GROUPS="apps dev extras btrfs"; DO_SERVICES=1; DO_LOGIN=1; DO_MEMORY=1; ARGC=$#
 
 # ---------- numbered menu (used when you run the script with no options on a terminal) ----------
 ask_one() {   # ask_one "Question" DEFAULT "option 1" "option 2" ...   -> sets REPLY_N (1-based)
@@ -75,6 +75,8 @@ run_menu() {
   ((REPLY_N==2)) && DO_SERVICES=0
   ask_one "Set up the login screen and keyring unlock (greetd, PAM)?" 1 "Yes" "No, skip"
   ((REPLY_N==2)) && DO_LOGIN=0
+  ask_one "Apply memory tuning (out-of-memory guard and a capped /tmp)?" 1 "Yes" "No, skip"
+  ((REPLY_N==2)) && DO_MEMORY=0
   ask_one "How should installs run?" 1 \
     "Unattended (fast; AUR builds are not shown to you)" \
     "Ask me before installing (lets you review AUR builds)"
@@ -101,6 +103,7 @@ while (($#)); do
     --groups=*)      PKG_GROUPS="$(echo "${1#--groups=}" | tr ',' ' ')";;
     --no-services)   DO_SERVICES=0;;
     --no-login)      DO_LOGIN=0;;
+    --no-memory)     DO_MEMORY=0;;
     --menu)          ARGC=0;;
     -h|--help)       sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *)               echo "unknown option: $1 (try --help)"; exit 1;;
@@ -370,6 +373,13 @@ setup_login() {
   run sudo systemctl enable greetd.service
 }
 
+# ---------- memory tuning (earlyoom guard + /tmp cap) ----------
+setup_memory() {
+  step "Memory tuning (earlyoom guard, /tmp cap)"
+  local args=(); ((DRY)) && args+=(--dry-run)
+  bash "$HERE/memory-tuning.sh" "${args[@]}" || fail "memory tuning reported problems (see above)"
+}
+
 # ---------- main ----------
 : > "$LOG"
 case "$MODE" in
@@ -395,6 +405,7 @@ restore_tide
 install_plugins
 ((DO_SERVICES)) && enable_services
 ((DO_LOGIN)) && setup_login
+((DO_MEMORY)) && setup_memory
 
 step "Summary"
 if ((${#FAILED[@]})); then
