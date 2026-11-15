@@ -135,7 +135,7 @@ TRACKED=(gtk-3.0 gtk-4.0 Kvantum qt5ct qt6ct nwg-look nwg-displays mpv easyeffec
          user-dirs.dirs user-dirs.locale pavucontrol.ini qalculate Cursor/User/settings.json
          Cursor/User/snippets claude-desktop-flags.conf chrome-flags.conf code-flags.conf)
 TRACKED_HOME=(.gitconfig .local/share/dbus-1/services/org.freedesktop.FileManager1.service)
-RSYNC_X=(--exclude='*.log' --exclude='Cache' --exclude='cache' --exclude='*.lock' --exclude='*.bak' --exclude='dank-colors.css' --exclude='90-dms.conf' --exclude='noctalia.theme')
+RSYNC_X=(--exclude='*.log' --exclude='Cache' --exclude='cache' --exclude='*.lock' --exclude='*.bak' --exclude='*.bak-*' --exclude='dank-colors.css' --exclude='90-dms.conf' --exclude='noctalia.theme')
 
 save_configs() {
   step "Saving live settings into the repo (restore/configs)"

@@ -32,7 +32,6 @@ exfatprogs
 reflector
 earlyoom
 pacman-contrib
-zram-generator
 sof-firmware
 # --- hardware (Intel graphics) ---
 intel-media-driver
