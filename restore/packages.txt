@@ -59,7 +59,9 @@ gnome-keyring
 fish
 tmux
 kitty
-btop
+htop
+eza
+tldr
 fastfetch
 fd
 fzf
@@ -136,13 +138,12 @@ aur:cursor-bin
 aur:postman-bin
 discord
 obsidian
-dolphin
-dolphin-plugins
+luciole
 libreoffice-fresh
 inkscape
+gimp
 imagemagick
-mpv
-mpv-mpris
+vlc
 imv
 loupe
 obs-studio

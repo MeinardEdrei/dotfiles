@@ -130,8 +130,8 @@ run_sh() { if ((DRY)); then say "  [dry-run] $1"; else say "  \$ $1"; bash -c "$
 # ---------- tracked app settings: live ~/.config  <->  restore/configs ----------
 # Small settings files that apps rewrite themselves, so they are copied, not symlinked.
 # (No secrets here: OBS is excluded on purpose because its websocket password lives in its config.)
-TRACKED=(gtk-3.0 gtk-4.0 Kvantum qt5ct qt6ct nwg-look nwg-displays mpv easyeffects environment.d
-         xsettingsd xdg-desktop-portal btop dolphinrc kdeglobals kdedefaults mimeapps.list
+TRACKED=(gtk-3.0 gtk-4.0 Kvantum qt5ct qt6ct nwg-look nwg-displays easyeffects environment.d
+         xsettingsd xdg-desktop-portal dolphinrc kdeglobals kdedefaults mimeapps.list
          user-dirs.dirs user-dirs.locale pavucontrol.ini qalculate Cursor/User/settings.json
          Cursor/User/snippets claude-desktop-flags.conf chrome-flags.conf code-flags.conf)
 TRACKED_HOME=(.gitconfig .local/share/dbus-1/services/org.freedesktop.FileManager1.service)
@@ -334,6 +334,11 @@ enable_services() {
     run ln -sf "$DOTFILES/systemd/user/tmux-autosave.timer" "$CONFIG/systemd/user/tmux-autosave.timer"
     run systemctl --user daemon-reload
     run systemctl --user enable --now tmux-autosave.timer || fail "could not enable tmux-autosave.timer"
+  fi
+  # shorter stop timeout for the user session: stuck tmux panes no longer hold shutdown for 90 s
+  if [[ -f "$DOTFILES/systemd/user.conf.d/10-stop-timeout.conf" ]]; then
+    run mkdir -p "$CONFIG/systemd/user.conf.d"
+    run ln -sf "$DOTFILES/systemd/user.conf.d/10-stop-timeout.conf" "$CONFIG/systemd/user.conf.d/10-stop-timeout.conf"
   fi
   # save tmux sessions at shutdown/sleep (system service; installed from the repo)
   if [[ -f "$DOTFILES/systemd/system/tmux-save.service" ]] && ! cmp -s "$DOTFILES/systemd/system/tmux-save.service" /etc/systemd/system/tmux-save.service 2>/dev/null; then

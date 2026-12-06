@@ -1,6 +1,14 @@
 zoxide init fish | source
 alias cat="bat --style=plain"
 
+# eza instead of ls (only when eza is installed, so ls never breaks)
+if type -q eza
+    alias ls="eza --icons --group-directories-first"
+    alias ll="eza -l --icons --git --group-directories-first"
+    alias la="eza -la --icons --git --group-directories-first"
+    alias lt="eza --tree --icons --level=2"
+end
+
 
 # Ensure Wayland env variables are available in subshells
 if set -q TMUX
