@@ -343,7 +343,7 @@ source = "wallpaper"
 wallpaper_scheme = "m3-content"
 
     [theme.templates]
-    builtin_ids = [ "btop", "kitty", "niri", "umbriel" ]
+    builtin_ids = [ "kitty", "niri", "umbriel" ]
     community_ids = []
 
 [wallpaper]

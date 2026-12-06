@@ -19,7 +19,7 @@ When it finishes, reboot and run `gh auth login`.
 1. **Updates the system** (`pacman -Syu`), so a stale mirror cannot break the installs.
 2. **Installs every package** in `packages.txt`. Unknown names are reported at the end instead of cancelling the rest.
    AUR packages are built one at a time with `yay` (built first if missing).
-3. **Restores your app settings** (GTK, Qt, mpv, btop, Dolphin, Cursor settings, `.gitconfig`, ...) from `restore/configs/`.
+3. **Restores your app settings** (GTK, Qt, Dolphin, Cursor settings, `.gitconfig`, ...) from `restore/configs/`.
 4. **Links your configs** from this repo into `~/.config`: fish, kitty, nvim, tmux, lazygit, lazydocker, rofi, niri,
    umbriel, noctalia and the wallpapers.
 5. **Re-applies your Tide prompt settings** from `configs/tide-settings.fish`. Tide stores its choices in fish's
@@ -72,7 +72,7 @@ Umbriel is the default. Niri is kept as a backup you can go back to.
   Just `git commit` and `git push`.
 - **Tide prompt**: after you run `tide configure` or change a `tide_*` setting, run `./restore/restore.sh --save-configs`
   and commit, otherwise a reinstall brings back the default prompt.
-- **App settings that apps rewrite themselves** (GTK, Kvantum, qt5ct/qt6ct, mpv, btop, Dolphin, ...): these are copies, not symlinks.
+- **App settings that apps rewrite themselves** (GTK, Kvantum, qt5ct/qt6ct, Dolphin, ...): these are copies, not symlinks.
   After you change them, run `./restore/restore.sh --save-configs`, then commit.
 - **Packages**: add a line to `packages.txt` when you install something you want to keep, and remove it when you drop one.
   `--check` shows what you forgot.
@@ -138,6 +138,45 @@ HEAVY_CPU=400 HEAVY_MEM=4G heavy some-command       # tighter limits for this ru
 
 Use it for conversions and encodes. A long `ffmpeg` job once used about 970% CPU, starved the compositor and Noctalia, and
 Noctalia disappeared.
+
+## Troubleshooting: shutdown takes about 1.5 to 2 minutes
+
+**Symptom:** after you choose shutdown the screen sits there for about 90 seconds before the laptop powers off.
+
+**Cause:** systemd waits up to 90 s (`DefaultTimeoutStopSec`) for every process to exit. Some tmux panes (`fish` shells and
+`nvim`) did not exit when asked, so systemd waited the full time and then killed them. The journal shows it:
+`journalctl -b -1 | grep "Stopping timed out"` lists the scopes (`tmux-spawn-....scope`) that held things up.
+
+**Fix:** `systemd/user.conf.d/10-stop-timeout.conf` sets `DefaultTimeoutStopSec=15s` for your user session, so a stuck pane
+costs at most 15 s. `restore.sh` links it to `~/.config/systemd/user.conf.d/`. It applies from the next login.
+Your tmux sessions are saved separately (5-minute timer and `tmux-save.service`), so shortening the wait loses very little.
+To undo, delete `~/.config/systemd/user.conf.d/10-stop-timeout.conf`.
+
+## Troubleshooting: tmux sessions did not come back
+
+**Symptom:** after a reboot tmux starts with one empty session instead of all your sessions.
+
+**Cause (Nov 29):** the saved state had shrunk to a single empty session. Continuum's auto-restore did not run at
+startup, five minutes later the autosave timer saved the new, empty server, and from then on every restore loaded the
+empty file. Continuum skips the restore when it sees other `tmux` processes at startup, and `config.fish` runs a few
+(`tmux show-env`, `display-message`) as the first pane starts. That race is the likely trigger, but it was not reproduced.
+
+**What is in place now** (files in `tmux/`):
+- `restore-on-start.sh` is run in the background by `tmux.conf`. Two seconds after a **new** tmux server starts, it restores
+  the saved sessions if only one pane exists. Continuum's own auto-restore is switched off (`@continuum-restore 'off'`).
+- `autosave-guard.sh` is what `tmux-autosave.service` runs every 5 minutes. If the tmux server is younger than 20 minutes and
+  the new save has less than half the panes of the previous one, it keeps the previous save as `last` and sets the new one
+  aside as `skipped-fresh-server.txt.skipped` (the journal says "guard: kept ...").
+
+**Recovering by hand:** saves are in `~/.local/share/tmux/resurrect/`. Point `last` at a good file, then restore into the
+running server (existing sessions are kept):
+
+```bash
+ln -sfn tmux_resurrect_YYYYMMDDTHHMMSS.txt ~/.local/share/tmux/resurrect/last
+tmux run-shell ~/.config/tmux/plugins/tmux-resurrect/scripts/restore.sh
+```
+
+Check a save with `grep -c '^pane' <file>` (number of panes). Nvim and dev servers are not restored, only shells and their folders.
 
 ## Safety
 
