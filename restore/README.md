@@ -19,7 +19,7 @@ When it finishes, reboot and run `gh auth login`.
 1. **Updates the system** (`pacman -Syu`), so a stale mirror cannot break the installs.
 2. **Installs every package** in `packages.txt`. Unknown names are reported at the end instead of cancelling the rest.
    AUR packages are built one at a time with `yay` (built first if missing).
-3. **Restores your app settings** (GTK, Qt, Dolphin, Cursor settings, `.gitconfig`, ...) from `restore/configs/`.
+3. **Restores your app settings** (GTK, Qt, btop, Dolphin, Cursor settings, `.gitconfig`, ...) from `restore/configs/`.
 4. **Links your configs** from this repo into `~/.config`: fish, kitty, nvim, tmux, lazygit, lazydocker, rofi, niri,
    umbriel, noctalia and the wallpapers.
 5. **Re-applies your Tide prompt settings** from `configs/tide-settings.fish`. Tide stores its choices in fish's
@@ -72,7 +72,7 @@ Umbriel is the default. Niri is kept as a backup you can go back to.
   Just `git commit` and `git push`.
 - **Tide prompt**: after you run `tide configure` or change a `tide_*` setting, run `./restore/restore.sh --save-configs`
   and commit, otherwise a reinstall brings back the default prompt.
-- **App settings that apps rewrite themselves** (GTK, Kvantum, qt5ct/qt6ct, Dolphin, ...): these are copies, not symlinks.
+- **App settings that apps rewrite themselves** (GTK, Kvantum, qt5ct/qt6ct, btop, Dolphin, ...): these are copies, not symlinks.
   After you change them, run `./restore/restore.sh --save-configs`, then commit.
 - **Packages**: add a line to `packages.txt` when you install something you want to keep, and remove it when you drop one.
   `--check` shows what you forgot.
@@ -119,12 +119,29 @@ The flag only applies when the app starts, so quit it completely and sign in onc
   tab processes. Settings: `/etc/default/earlyoom`.
 - **/tmp capped at 4 GB.** `/tmp` is a RAM disk (half your RAM by default). The cap stops one big file from eating memory the
   apps need. One line in `/etc/fstab`; the script checks the file and restores the backup if the check fails.
+- **Extra swap file (16 GB, btrfs only).** The 8 GB swap partition is too small for a heavy browser plus dev tools, so the script
+  adds a 16 GB file (24 GB total). It lives on its own btrfs subvolume `@swap`, created at the top level next to `@` and `@home`
+  and mounted at `/swap`. A subvolume holding an active swap file cannot be snapshotted, and keeping it out of `@` means Snapper
+  never touches it. The file gets priority 10 (the partition keeps -1), so cold pages go to the file first and the partition stays
+  mostly free: hibernation writes its image to the partition and needs free space there. `btrfs filesystem mkswapfile` makes the file
+  preallocated, no-COW and uncompressed. Both fstab lines use `nofail`, so a problem cannot block boot.
+  It skips itself on a non-btrfs root, when it is already set up, or when there is less free disk than the size plus 20 GB.
+  Options: `--swapfile-size=8g` (whole gigabytes) and `--no-swapfile`.
+  Swap does not free RAM that is in active use. It lets the kernel park cold memory and delays out-of-memory kills.
+  The larger the swap, the longer a runaway process can slow the machine before earlyoom acts.
 - **No zram, on purpose.** The kernel already has **zswap** on (compressed swap in RAM in front of the disk swap, zstd, pool up
-  to 20% of RAM). Running zram next to a disk swap partition is discouraged because cold pages stay in fast RAM while the working
+  to 20% of RAM). Running zram next to a disk swap is discouraged because cold pages stay in fast RAM while the working
   set spills to disk. Check zswap with `grep -r . /sys/module/zswap/parameters`.
 
 Undo: delete `/etc/default/earlyoom` and disable the service (`sudo systemctl disable --now earlyoom`), and remove the `/tmp` line
-from `/etc/fstab` (a backup `/etc/fstab.bak-<date>` is kept).
+from `/etc/fstab` (a backup `/etc/fstab.bak-<date>` is kept). To remove the swap file: `sudo swapoff /swap/swapfile` (only when the
+RAM and other swap can hold its contents), delete its line and the `/swap` line from `/etc/fstab`, `sudo umount /swap`, mount the
+top level (`sudo mount -o subvolid=5 /dev/nvme0n1p3 /mnt`), `sudo btrfs subvolume delete /mnt/@swap`, `sudo umount /mnt`.
+
+Check it after a reboot with `swapon --show`: the partition (priority -1) and `/swap/swapfile` (priority 10) should both be listed.
+
+Hibernation is separate and not set up here (it needs `resume=` on the kernel command line). The `resume=` target should stay the
+partition, not the swap file, because a btrfs swap file needs a resume offset that can change if the file is ever moved.
 
 ### `heavy`: run a big job without freezing the desktop
 
