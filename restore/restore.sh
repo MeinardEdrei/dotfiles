@@ -131,7 +131,7 @@ run_sh() { if ((DRY)); then say "  [dry-run] $1"; else say "  \$ $1"; bash -c "$
 # Small settings files that apps rewrite themselves, so they are copied, not symlinked.
 # (No secrets here: OBS is excluded on purpose because its websocket password lives in its config.)
 TRACKED=(gtk-3.0 gtk-4.0 Kvantum qt5ct qt6ct nwg-look nwg-displays easyeffects environment.d
-         xsettingsd xdg-desktop-portal dolphinrc kdeglobals kdedefaults mimeapps.list
+         xsettingsd xdg-desktop-portal btop dolphinrc kdeglobals kdedefaults mimeapps.list
          user-dirs.dirs user-dirs.locale pavucontrol.ini qalculate Cursor/User/settings.json
          Cursor/User/snippets claude-desktop-flags.conf chrome-flags.conf code-flags.conf)
 TRACKED_HOME=(.gitconfig .local/share/dbus-1/services/org.freedesktop.FileManager1.service)

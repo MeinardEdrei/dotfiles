@@ -94,3 +94,7 @@ function davincify
 end
 
 fish_add_path $HOME/.local/bin
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/home/batman/.local/bin" $PATH

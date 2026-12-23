@@ -59,7 +59,7 @@ gnome-keyring
 fish
 tmux
 kitty
-htop
+btop
 eza
 tldr
 fastfetch
@@ -118,7 +118,8 @@ qt5-wayland
 
 ##### DESKTOP: Umbriel (the default). Installed with:  restore.sh --desktop umbriel  (or both) #####
 @only umbriel
-aur:umbriel-git
+umbriel
+xdg-desktop-portal-umbriel
 
 ##### DESKTOP: niri (backup you can go back to). Installed with:  restore.sh --desktop niri  (or both) #####
 # Your niri config is always kept and linked, so switching back to niri needs no restore of settings.
