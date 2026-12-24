@@ -4,6 +4,7 @@ require("batman.options")
 
 require("batman.autocmds")
 require("batman.keymaps")
+require("batman.hover")
 
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
