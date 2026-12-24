@@ -71,7 +71,7 @@ return {
 			virtual_text = { source = true, prefix = "  " },
 			severity_sort = true,
 			underline = true,
-			update_in_insert = false,
+			update_in_insert = true,
 		})
 
 		local capabilities = vim.lsp.protocol.make_client_capabilities()
