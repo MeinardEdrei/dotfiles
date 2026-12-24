@@ -114,7 +114,7 @@ return {
 			"pyright",
 			"ts_ls",
 			"lua_ls",
-			"omnisharp",
+			"roslyn-language-server",
 			"netcoredbg",
 			"stylua",
 			"typescript-language-server",
@@ -143,6 +143,24 @@ return {
 			vim.lsp.config(name, server)
 		end
 
-		require("mason-lspconfig").setup({})
+		-- C#: the stock config only starts inside a project, so fall back to the
+		-- file's own folder to get suggestions in loose .cs files too
+		local roslyn_root = vim.lsp.config.roslyn_ls.root_dir
+		vim.lsp.config("roslyn_ls", {
+			root_dir = function(bufnr, on_dir)
+				local found = false
+				roslyn_root(bufnr, function(dir)
+					found = true
+					on_dir(dir)
+				end)
+				local name = vim.api.nvim_buf_get_name(bufnr)
+				if not found and name ~= "" then
+					on_dir(vim.fs.dirname(name))
+				end
+			end,
+		})
+
+		-- OmniSharp may still be installed; don't run it next to Roslyn
+		require("mason-lspconfig").setup({ automatic_enable = { exclude = { "omnisharp" } } })
 	end,
 }
