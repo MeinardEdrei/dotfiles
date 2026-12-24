@@ -38,12 +38,6 @@ return { -- Autocompletion
 
 			completion = { completeopt = "menu,menuone,noinsert" },
 
-			experimental = {
-				ghost_text = {
-					hl_group = "Comment",
-				},
-			},
-
 			mapping = cmp.mapping.preset.insert({
 				["<C-n>"] = cmp.mapping.select_next_item(),
 				["<C-p>"] = cmp.mapping.select_prev_item(),
@@ -59,6 +53,8 @@ return { -- Autocompletion
 				["<Tab>"] = cmp.mapping(function(fallback)
 					if cmp.visible() then
 						cmp.confirm({ select = true })
+					elseif package.loaded["copilot.suggestion"] and require("copilot.suggestion").is_visible() then
+						require("copilot.suggestion").accept()
 					elseif luasnip.locally_jumpable(1) then
 						luasnip.jump(1)
 					else
