@@ -195,6 +195,46 @@ tmux run-shell ~/.config/tmux/plugins/tmux-resurrect/scripts/restore.sh
 
 Check a save with `grep -c '^pane' <file>` (number of panes). Nvim and dev servers are not restored, only shells and their folders.
 
+## Troubleshooting: the laptop hangs after opening the lid (Wi-Fi firmware)
+
+**Symptom:** after opening the lid, apps (browser, terminal, btop) do not open or hang, and a reboot or shutdown takes
+minutes because `NetworkManager` and `docker` cannot be stopped. `journalctl -b -1` is full of `rtw89_8852ce` lines:
+`SER catches error: 0x4000`, `c2h reg timeout`, `failed to leave lps state`, `firmware failed to ack for leaving ps mode`.
+Seen on Dec 18 (Tagaytay, phone hotspot) and again on Dec 24. Tell-tale in the log: `Processes still around after SIGKILL`.
+
+**Cause:** the Realtek RTL8852CE Wi-Fi card (HP ProBook 440 G10). The firmware in `linux-firmware-realtek 20261124-1` crashes
+when the card leaves low-power mode, mostly right after a resume from sleep, and the driver then loops on recovery
+(thousands of error lines per boot, a busy `kworker`, sometimes a kernel oops in `rtw89_entity_recalc`). Reported by others on
+Arch and NixOS. The firmware package changed on Nov 27 and the errors began by Nov 29. No fixed package was available on Dec 24.
+Not RAM, disk, heat or the mobile data.
+
+**Fix in place:** the older firmware (`20261019-1`, driver loads version 0.27.129.4 instead of 0.27.138.1) and a pin in
+`/etc/pacman.conf` so updates do not bring the bad one back. This is a system file, so `restore.sh` does **not** set it.
+After a fresh install, check whether it is still needed first.
+
+```bash
+sudo pacman -U /var/cache/pacman/pkg/linux-firmware-realtek-20261019-1-any.pkg.tar.zst   # old package must still be in the cache
+sudo sed -i 's/^#IgnorePkg   =.*/IgnorePkg   = linux-firmware-realtek/' /etc/pacman.conf
+```
+
+If the old package is gone from the cache, download `linux-firmware-realtek-20261019-1` from the Arch Linux Archive, or install a
+newer firmware that people report as working. Then reboot (a driver reload is not enough to be sure).
+
+**Check it works:** after a reboot and a lid close and open, this should print `0`:
+
+```bash
+journalctl -b 0 --no-pager -o cat | grep -c 'rtw89.*SER catches'
+```
+
+**Stopgap if it loops again:** `sudo modprobe -r rtw89_8852ce && sudo modprobe rtw89_8852ce` (drops Wi-Fi for a few seconds).
+Other options people report, not tested here: the `rtw89_core` / `rtw89_pci` module parameters `disable_ps_mode`,
+`disable_aspm_l1` and `disable_aspm_l1ss`, with NetworkManager `wifi.powersave = 2`. One user lost the card until a full power
+cycle with `disable_ps_mode`, so try the rollback first.
+
+**Remove the pin later:** delete the `IgnorePkg` line when a newer `linux-firmware-realtek` is reported fixed, update, and
+re-run the check above. Tested after the rollback on Dec 24: two lid close and open cycles, 0 firmware errors.
+The phone-hotspot case and long sleeps were not tested.
+
 ## Safety
 
 - Every system file it edits is copied to `<file>.bak-<date>` first. Replaced app settings keep `<file>.bak-<date>` too.
