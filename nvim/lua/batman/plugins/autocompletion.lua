@@ -50,7 +50,28 @@ return { -- Autocompletion
 				["<C-b>"] = cmp.mapping.scroll_docs(-4),
 				["<C-f>"] = cmp.mapping.scroll_docs(4),
 				["<C-y>"] = cmp.mapping.confirm({ select = true }),
+				-- Alt+Space also works inside tmux, where Ctrl+Space is the prefix
+				["<M-Space>"] = cmp.mapping.complete({}),
 				["<C-Space>"] = cmp.mapping.complete({}),
+
+				-- Visual Studio style: Enter and Tab accept the highlighted suggestion
+				["<CR>"] = cmp.mapping.confirm({ select = true }),
+				["<Tab>"] = cmp.mapping(function(fallback)
+					if cmp.visible() then
+						cmp.confirm({ select = true })
+					elseif luasnip.locally_jumpable(1) then
+						luasnip.jump(1)
+					else
+						fallback()
+					end
+				end, { "i", "s" }),
+				["<S-Tab>"] = cmp.mapping(function(fallback)
+					if luasnip.locally_jumpable(-1) then
+						luasnip.jump(-1)
+					else
+						fallback()
+					end
+				end, { "i", "s" }),
 
 				-- Snippet Jumping
 				["<C-l>"] = cmp.mapping(function()
