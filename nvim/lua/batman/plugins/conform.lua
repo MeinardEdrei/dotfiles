@@ -38,6 +38,15 @@ return { -- Autoformat
 			markdown = { "prettierd", "prettier", stop_after_first = true },
 
 			sh = { "shfmt" },
+
+			-- Installed on first use by mason-auto-install
+			c = { "clang-format" },
+			cpp = { "clang-format" },
+			kotlin = { "ktlint" },
+			php = { "pretty-php" },
+			ruby = { "rubocop" },
+			svelte = { "prettier" },
+			graphql = { "prettier" },
 		},
 	},
 }
